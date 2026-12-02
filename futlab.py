@@ -4,7 +4,7 @@
 # Tema: Análise e previsão de probabilidades do Brasileirão Série A 2026.
 # Projeto: FutLab - Análise e previsão de probabilidades do Brasileirão Série A 2026
 # Aluno: João Lucas Barros Barroso
-# Data: 25/11/2006
+# Data: 25/11/2026
 # Matrícula: 262017210
 #=========================================================================================
 
