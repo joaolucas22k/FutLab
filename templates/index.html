@@ -1,0 +1,342 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FutLab | Brasileirão Série A 2026</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+{% set lim_dir = limite_diretas | default(5) %}
+{% set lim_pre = limite_pre | default(7) %}
+{% set lim_sula = limite_sula | default(13) %}
+{% set ini_reb = inicio_rebaixamento | default(17) %}
+
+{% macro zona(pos) -%}
+  {{ 'z-dir' if pos <= lim_dir else 'z-pre' if pos <= lim_pre else 'z-sul' if pos <= lim_sula else 'z-reb' if pos >= ini_reb else '' }}
+{%- endmacro %}
+
+{% set clubes = [
+  ('Flamengo','flamengo',['flamengo','flamengo rj']),
+  ('Palmeiras','palmeiras',['palmeiras','palmeiras sp']),
+  ('Cruzeiro','cruzeiro',['cruzeiro','cruzeiro mg']),
+  ('Mirassol','mirassol',['mirassol','mirassol sp']),
+  ('Fluminense','fluminense',['fluminense','fluminense rj']),
+  ('Botafogo','botafogo',['botafogo','botafogo rj']),
+  ('Bahia','bahia',['bahia','bahia ba']),
+  ('São Paulo','sao-paulo',['sao paulo','são paulo','sao paulo fc','são paulo fc']),
+  ('Grêmio','gremio',['gremio','grêmio','gremio rs']),
+  ('Bragantino','bragantino',['bragantino','rb bragantino','red bull bragantino']),
+  ('Atlético-MG','atletico-mg',['atletico mg','atlético mg','atletico-mg','atlético-mg','atletico mineiro']),
+  ('Santos','santos',['santos','santos fc']),
+  ('Vitória','vitoria',['vitoria','vitória','vitoria ba','ec vitoria']),
+  ('Vasco','vasco',['vasco','vasco da gama','vasco rj']),
+  ('Corinthians','corinthians',['corinthians','corinthians sp']),
+  ('Internacional','internacional',['internacional','internacional rs','sc internacional']),
+  ('Coritiba','coritiba',['coritiba','coritiba pr','coritiba fc']),
+  ('Chapecoense','chapecoense',['chapecoense','chapecoense af','chapecoense sc']),
+  ('Athletico-PR','athletico-pr',['athletico pr','athletico-pr','atletico pr','atlético-pr','athletico paranaense','atletico paranaense']),
+  ('Remo','remo',['remo','remo pa','clube do remo'])
+] %}
+
+{% set idx = {} %}
+{% for c in clubes %}
+  {% for v in c[2] %}
+    {% set _ = idx.update({v: c}) %}
+  {% endfor %}
+{% endfor %}
+
+{% macro nome_popular(n) -%}
+  {{ (idx.get(n | trim | lower) or [n])[0] }}
+{%- endmacro %}
+
+{% macro escudo(nome, tam='') -%}
+  {% set c = idx.get(nome | trim | lower) %}
+  {% set arq = c[1] if c else (nome | trim | lower | replace(' ', '-')) %}
+  {% set exibido = c[0] if c else nome %}
+  <span class="escudo {{ tam }}" aria-hidden="true">
+    <img src="{{ url_for('static', filename='escudos/' ~ arq ~ '.png') }}" alt="" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false">
+    <span class="escudo__ini" hidden>{{ exibido[:3] | upper }}</span>
+  </span>
+{%- endmacro %}
+
+{# Cada chance recebe texto e valor numérico separados #}
+{% macro linha_chance(rotulo, texto, valor, cls='') -%}
+  <li class="linha">
+    <span>{{ rotulo }}</span>
+    <div class="barra" role="img" aria-label="{{ rotulo }}: {{ valor | round(1) }}%">
+      <span class="barra__fill {{ cls }}" style="width: {{ valor | round(1) }}%"></span>
+    </div>
+    <span class="linha__valor">{{ texto }}</span>
+  </li>
+{%- endmacro %}
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-tabela" viewBox="0 0 24 24"><path d="M4 5h16M4 12h16M4 19h16M8 3v18"/></symbol>
+  <symbol id="i-clube" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+  <symbol id="i-confronto" viewBox="0 0 24 24"><path d="M3 7h13l-3-3M21 17H8l3 3"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></symbol>
+</svg>
+
+<header class="topo">
+  <div class="topo__in">
+    <a class="marca" href="{{ url_for('inicio') }}" aria-label="FutLab, página inicial">
+      <span class="marca__sel"><svg viewBox="0 0 24 24"><path d="M5 19V5h14M5 12h9"/></svg></span>
+      <span class="marca__txt">Fut<span>Lab</span></span>
+      <span class="marca__sub">Brasileirão Série A 2026</span>
+    </a>
+
+    <nav class="menu" aria-label="Principal">
+      <a href="#classificacao"><svg class="icone"><use href="#i-tabela"/></svg><span>Classificação</span></a>
+      <a href="#analise"><svg class="icone"><use href="#i-clube"/></svg><span>Análise do clube</span></a>
+      <a href="#confronto"><svg class="icone"><use href="#i-confronto"/></svg><span>Próximo confronto</span></a>
+    </nav>
+  </div>
+</header>
+
+<main class="pagina">
+
+  {# ===================== 1. CLASSIFICAÇÃO ===================== #}
+  <section id="classificacao" aria-labelledby="t-classif">
+    <div class="secao__cab">
+      <h2 id="t-classif"><svg class="icone"><use href="#i-tabela"/></svg>Classificação</h2>
+      <p>Brasileirão Série A 2026</p>
+    </div>
+
+    <div class="painel">
+      {% if classificacao %}
+      <div class="tabela-rolagem">
+        <table class="classif">
+          <thead>
+            <tr>
+              <th class="col-pos" scope="col"><span class="sr-only">Posição</span>#</th>
+              <th class="col-clube" scope="col" style="text-align:left">Clube</th>
+              <th scope="col" title="Pontos" class="col-pts">PTS</th>
+              <th scope="col" title="Jogos">J</th>
+              <th scope="col" title="Vitórias">V</th>
+              <th scope="col" title="Empates">E</th>
+              <th scope="col" title="Derrotas">D</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for time in classificacao %}
+            <tr class="{{ zona(time.position) }}">
+              <td class="col-pos">{{ time.position }}</td>
+              <td class="col-clube">
+                <span class="clube">
+                  {{ escudo(time.team.short_name) }}
+                  <span class="clube__nome">{{ nome_popular(time.team.short_name) }}</span>
+                </span>
+              </td>
+              <td class="col-pts">{{ time.points }}</td>
+              <td>{{ time.played }}</td>
+              <td>{{ time.won }}</td>
+              <td>{{ time.drawn }}</td>
+              <td>{{ time.lost }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <ul class="legenda">
+        <li><i style="background:var(--z-dir)"></i>Libertadores (fase de grupos)</li>
+        <li><i style="background:var(--z-pre)"></i>Pré-Libertadores</li>
+        <li><i style="background:var(--z-sul)"></i>Sul-Americana</li>
+        <li><i style="background:var(--z-reb)"></i>Rebaixamento</li>
+      </ul>
+
+      {% else %}
+      <div class="vazio">
+        <strong>Classificação indisponível</strong>
+        Não foi possível carregar os dados da API. Verifique a chave em <code>.env</code> e recarregue a página.
+      </div>
+      {% endif %}
+    </div>
+  </section>
+
+  {# ===================== 2. ANÁLISE DE UM CLUBE ===================== #}
+  <section id="analise" aria-labelledby="t-analise">
+    <div class="secao__cab">
+      <h2 id="t-analise"><svg class="icone"><use href="#i-clube"/></svg>Análise do clube</h2>
+      <p>Situação atual, projeções e chances até a 38ª rodada</p>
+    </div>
+
+    <div class="painel">
+      <form class="seletor" method="get" action="{{ url_for('inicio') }}#analise">
+        <label class="sr-only" for="time_analise">Clube</label>
+        <select id="time_analise" name="time_analise" required>
+          <option value="" disabled {{ 'selected' if not time_analise }}>Selecione um clube</option>
+          {% for t in classificacao | sort(attribute='team.short_name') %}
+          <option value="{{ t.team.short_name }}" {{ 'selected' if time_analise == t.team.short_name }}>{{ nome_popular(t.team.short_name) }}</option>
+          {% endfor %}
+        </select>
+        <button class="btn" type="submit">Analisar</button>
+      </form>
+
+      {% if analise %}
+      {% set z = zona(analise.posicao) | trim %}
+
+      <div class="analise__id">
+        {{ escudo(analise.nome, 'escudo--lg') }}
+        <div>
+          <h3>{{ nome_popular(analise.nome) }}</h3>
+          <p><i class="{{ z }}"></i>{{ analise.posicao }}º lugar
+            {%- if z == 'z-dir' %} · Zona de Libertadores
+            {%- elif z == 'z-pre' %} · Zona de Pré-Libertadores
+            {%- elif z == 'z-sul' %} · Zona de Sul-Americana
+            {%- elif z == 'z-reb' %} · Zona de rebaixamento
+            {%- else %} · Meio da tabela{% endif %}</p>
+        </div>
+      </div>
+
+      <dl class="stats">
+        <div><dt>Posição</dt><dd>{{ analise.posicao }}º</dd></div>
+        <div><dt>Pontos</dt><dd>{{ analise.pontos }}</dd></div>
+        <div><dt>Máximo possível</dt><dd>{{ analise.pontos_maximos }}</dd></div>
+        <div><dt>Projeção final</dt><dd>{{ analise.pontos_projetados }}</dd></div>
+        <div><dt>Jogos</dt><dd>{{ analise.jogos }} <small>de 38</small></dd></div>
+        <div><dt>Restantes</dt><dd>{{ analise.jogos_restantes }}</dd></div>
+        <div><dt>V / E / D</dt><dd>{{ analise.vitorias }} / {{ analise.empates }} / {{ analise.derrotas }}</dd></div>
+        <div><dt>Pontos por jogo</dt><dd>{{ "%.2f" | format(analise.media) }}</dd></div>
+        <div><dt>Aproveitamento</dt><dd>{{ "%.1f" | format(analise.aproveitamento) }}<small>%</small></dd></div>
+      </dl>
+
+      <div class="analise__grade">
+        <div class="bloco">
+          <h4>Frequência de resultados</h4>
+          <ul>
+            <li class="linha">
+              <span>Vitórias</span>
+              <div class="barra"><span class="barra__fill barra__fill--v" style="width: {{ analise.freq_vitoria | round(1) }}%"></span></div>
+              <span class="linha__valor">{{ "%.1f" | format(analise.freq_vitoria) }}%</span>
+            </li>
+            <li class="linha">
+              <span>Empates</span>
+              <div class="barra"><span class="barra__fill barra__fill--e" style="width: {{ analise.freq_empate | round(1) }}%"></span></div>
+              <span class="linha__valor">{{ "%.1f" | format(analise.freq_empate) }}%</span>
+            </li>
+            <li class="linha">
+              <span>Derrotas</span>
+              <div class="barra"><span class="barra__fill barra__fill--d" style="width: {{ analise.freq_derrota | round(1) }}%"></span></div>
+              <span class="linha__valor">{{ "%.1f" | format(analise.freq_derrota) }}%</span>
+            </li>
+          </ul>
+          <p class="nota">Calculadas sobre os jogos já disputados.</p>
+        </div>
+
+        <div class="bloco">
+          <h4>Limites de posição</h4>
+          <div class="faixa" role="img" aria-label="Melhor posição possível: {{ analise.melhor_posicao }}º. Pior posição possível: {{ analise.pior_posicao }}º.">
+            <span class="faixa__alcance" style="left: {{ (analise.melhor_posicao - 1) * 5 }}%; width: {{ (analise.pior_posicao - analise.melhor_posicao + 1) * 5 }}%"></span>
+            <span class="faixa__atual" style="left: calc({{ (analise.posicao - 1) * 5 + 2.5 }}% - 1.5px)"></span>
+          </div>
+          <div class="faixa__rot"><span>1º</span><span>10º</span><span>20º</span></div>
+          <p class="nota">Melhor posição possível: <b>{{ analise.melhor_posicao }}º</b>. Pior posição possível: <b>{{ analise.pior_posicao }}º</b>. A marca escura indica a posição atual.</p>
+        </div>
+
+        <div class="bloco bloco--cheio">
+          <h4>Chances até o fim do campeonato</h4>
+          <ul>
+            {{ linha_chance('Título', analise.chances.titulo, analise.chances.valor_titulo) }}
+            {{ linha_chance('Libertadores', analise.chances.direta, analise.chances.valor_direta) }}
+            {{ linha_chance('Pré-Libertadores', analise.chances.pre, analise.chances.valor_pre, 'barra__fill--pre') }}
+            {{ linha_chance('Sul-Americana', analise.chances.sul, analise.chances.valor_sul, 'barra__fill--sul') }}
+            {{ linha_chance('Rebaixamento', analise.chances.rebaixamento, analise.chances.valor_rebaixamento, 'barra__fill--reb') }}
+          </ul>
+        </div>
+      </div>
+
+      <p class="aviso">
+        <svg class="icone"><use href="#i-info"/></svg>
+        Percentuais marcados como garantido ou impossível são certezas matemáticas. Os demais são estimativas estatísticas baseadas no desempenho até aqui.
+      </p>
+
+      {% else %}
+      <div class="vazio">
+        <strong>Nenhum clube selecionado</strong>
+        Escolha um clube acima para ver posição, projeções e chances.
+      </div>
+      {% endif %}
+    </div>
+  </section>
+
+  {# ===================== 3. PRÓXIMO CONFRONTO ===================== #}
+  <section id="confronto" aria-labelledby="t-confronto">
+    <div class="secao__cab">
+      <h2 id="t-confronto"><svg class="icone"><use href="#i-confronto"/></svg>Próximo confronto</h2>
+      <p>Estimativa de resultado para a próxima partida do clube</p>
+    </div>
+
+    <div class="painel">
+      <form class="seletor" method="get" action="{{ url_for('inicio') }}#confronto">
+        <label class="sr-only" for="time_confronto">Clube</label>
+        <select id="time_confronto" name="time_confronto" required>
+          <option value="" disabled {{ 'selected' if not time_confronto }}>Selecione um clube</option>
+          {% for t in classificacao | sort(attribute='team.short_name') %}
+          <option value="{{ t.team.short_name }}" {{ 'selected' if time_confronto == t.team.short_name }}>{{ nome_popular(t.team.short_name) }}</option>
+          {% endfor %}
+        </select>
+        <button class="btn btn--verde" type="submit">Ver confronto</button>
+      </form>
+
+      {% if confronto %}
+      <div class="partida">
+        <p class="partida__rodada">Rodada {{ confronto.rodada }}</p>
+
+        <div class="partida__times">
+          <div class="lado">
+            {{ escudo(confronto.mandante, 'escudo--xl') }}
+            <strong>{{ nome_popular(confronto.mandante) }}</strong>
+            <span class="papel">Mandante</span>
+          </div>
+          <span class="partida__x" aria-hidden="true">x</span>
+          <div class="lado">
+            {{ escudo(confronto.visitante, 'escudo--xl') }}
+            <strong>{{ nome_popular(confronto.visitante) }}</strong>
+            <span class="papel">Visitante</span>
+          </div>
+        </div>
+
+        <div class="prob">
+          <div class="prob__barra" role="img" aria-label="Vitória do {{ nome_popular(confronto.mandante) }} {{ '%.0f' | format(confronto.prob_mandante) }}%, empate {{ '%.0f' | format(confronto.prob_empate) }}%, vitória do {{ nome_popular(confronto.visitante) }} {{ '%.0f' | format(confronto.prob_visitante) }}%">
+            <span class="prob__seg prob__seg--m" style="flex: {{ confronto.prob_mandante }}">{% if confronto.prob_mandante >= 10 %}{{ '%.0f' | format(confronto.prob_mandante) }}%{% endif %}</span>
+            <span class="prob__seg prob__seg--e" style="flex: {{ confronto.prob_empate }}">{% if confronto.prob_empate >= 10 %}{{ '%.0f' | format(confronto.prob_empate) }}%{% endif %}</span>
+            <span class="prob__seg prob__seg--v" style="flex: {{ confronto.prob_visitante }}">{% if confronto.prob_visitante >= 10 %}{{ '%.0f' | format(confronto.prob_visitante) }}%{% endif %}</span>
+          </div>
+
+          <div class="prob__leg">
+            <div>Vitória do mandante<b>{{ "%.1f" | format(confronto.prob_mandante) }}%</b></div>
+            <div>Empate<b>{{ "%.1f" | format(confronto.prob_empate) }}%</b></div>
+            <div>Vitória do visitante<b>{{ "%.1f" | format(confronto.prob_visitante) }}%</b></div>
+          </div>
+        </div>
+      </div>
+
+      <p class="aviso">
+        <svg class="icone"><use href="#i-info"/></svg>
+        Estimativa estatística baseada no desempenho dos dois clubes na temporada. Não é uma previsão garantida: o resultado real pode ser diferente.
+      </p>
+
+      {% else %}
+      <div class="vazio">
+        <strong>{{ 'Nenhum confronto encontrado' if time_confronto else 'Nenhum clube selecionado' }}</strong>
+        {{ 'Não há partida agendada para este clube nos dados disponíveis.' if time_confronto else 'Escolha um clube acima para ver o próximo jogo e as probabilidades.' }}
+      </div>
+      {% endif %}
+    </div>
+  </section>
+
+</main>
+
+<footer class="rodape">
+  FutLab · Projeto de Computação para Engenharia, Universidade de Brasília. Dados do Brasileirão Série A 2026 obtidos por API de futebol. Probabilidades são estimativas estatísticas.
+</footer>
+
+</body>
+</html>
