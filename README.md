@@ -26,7 +26,7 @@ Bibliotecas utilizadas: Flask 3.1.3, Requests 2.34.2 e python-dotenv 1.2.4.
 Clone o repositório:
 
 ```bash
-git clone https://github.com/SEU_USUARIO/SEU_REPOSITORIO.git
+git clone https://github.com/joaolucas22k/FutLab.git
 cd SEU_REPOSITORIO
 ```
 
