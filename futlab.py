@@ -1,8 +1,12 @@
-# universidade de brasilia
-# disciplina: computacao para engenharia (cpe) - turma a
-# projeto: futlab - analise do campeonato brasileiro serie a 2026
-# aluno: joao lucas barros barroso
-# matricula: 262017210
+#=========================================================================================
+# Universidade de Brasília (UnB)
+# Disciplina: Computação para Engenharia (CPE) - Turma A
+# Tema: Análise e previsão de probabilidades do Brasileirão Série A 2026.
+# Projeto: FutLab - Análise e previsão de probabilidades do Brasileirão Série A 2026
+# Aluno: João Lucas Barros Barroso
+# Data: 25/11/2006
+# Matrícula: 262017210
+#=========================================================================================
 
 # bibliotecas utilizadas
 from flask import Flask, render_template, request
